@@ -24,3 +24,9 @@ yarn-debug.log*
 yarn-error.log*
 package-lock.json
 pnpm-lock.yaml
+
+# Monorepo / Turborepo
+node_modules/
+.turbo/
+dist/
+.next/
