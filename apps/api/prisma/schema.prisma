@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  Admin
+  Student
+  Instructor
+}
+
+enum CourseStatus {
+  Draft
+  Published
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  firstName            String
+  lastName             String
+  email                String    @unique
+  password             String
+  accountType          AccountType
+  active               Boolean   @default(true)
+  approved             Boolean   @default(true)
+  token                String?
+  resetPasswordExpires DateTime?
+  image                String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  additionalDetailsId String  @unique
+  additionalDetails   Profile @relation(fields: [additionalDetailsId], references: [id], onDelete: Cascade)
+
+  instructedCourses Course[]          @relation("InstructorCourses")
+  enrollments       Course[]          @relation("StudentEnrollments")
+  ratingsAndReviews RatingAndReview[]
+  courseProgress    CourseProgress[]
+}
+
+model Profile {
+  id            String  @id @default(cuid())
+  gender        String?
+  dateOfBirth   String?
+  about         String?
+  contactNumber String?
+  user          User?
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  courses     Course[]
+}
+
+model Course {
+  id                String       @id @default(cuid())
+  courseName        String
+  courseDescription String
+  whatYouWillLearn  String?
+  price             Int          @default(0)
+  thumbnail         String?
+  tag               String[]
+  instructions      String[]
+  status            CourseStatus @default(Draft)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  instructorId String
+  instructor   User   @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  courseContent     Section[]
+  ratingAndReviews  RatingAndReview[]
+  studentsEnrolled  User[]            @relation("StudentEnrollments")
+  courseProgress    CourseProgress[]
+}
+
+model Section {
+  id          String       @id @default(cuid())
+  sectionName String
+  order       Int          @default(0)
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  subSection  SubSection[]
+}
+
+model SubSection {
+  id           String  @id @default(cuid())
+  title        String
+  timeDuration String?
+  description  String?
+  videoUrl     String?
+  order        Int     @default(0)
+  sectionId    String
+  section      Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  completedIn CourseProgress[] @relation("CompletedSubSections")
+}
+
+model RatingAndReview {
+  id        String   @id @default(cuid())
+  rating    Int
+  review    String
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+}
+
+model CourseProgress {
+  id              String       @id @default(cuid())
+  courseId        String
+  course          Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completedVideos SubSection[] @relation("CompletedSubSections")
+
+  @@unique([courseId, userId])
+}
+
+model OTP {
+  id        String   @id @default(cuid())
+  email     String
+  otp       String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([email])
+}
